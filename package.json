@@ -1,7 +1,7 @@
 {
   "name": "gv-code-front",
-  "version": "1.0.0",
-  "description": "成语点选行为图形验证码 Vue 2 组件库（弹窗点选组件、接口适配器、Vue.use 插件）",
+  "version": "1.1.0",
+  "description": "成语点选行为图形验证码 Vue 2 组件库（场景横幅弹窗、干扰线、自定义短信发送、Vue.use 插件）",
   "type": "module",
   "main": "./dist/gv-code-front.cjs",
   "module": "./dist/gv-code-front.es.js",

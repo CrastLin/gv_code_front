@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CaptchaApiError,
   buildCanonicalString,
   computeClientHash,
   createCaptchaApi,
   createFetchHttp,
+  normalizeSmsError,
 } from '../src/api/captcha.js';
 
 if (!globalThis.crypto || !globalThis.crypto.subtle) {
@@ -33,11 +34,11 @@ function mockHttp(responder) {
     http: {
       get(url, config) {
         calls.push({ method: 'GET', url, config });
-        return responder('GET', url);
+        return Promise.resolve(responder('GET', url));
       },
       post(url, body, config) {
         calls.push({ method: 'POST', url, body, config });
-        return responder('POST', url);
+        return Promise.resolve(responder('POST', url, body));
       },
     },
   };
@@ -58,19 +59,111 @@ describe('接口适配器与 hash 契约', () => {
     expect(await computeClientHash(vector.challengeId, vector.nonce, vector.orderedTileIds)).toBe(vector.sha256);
   });
 
-  it('fetchChallenge 与 verifyAndSend 按契约请求和解包', async () => {
-    const { http, calls } = mockHttp(() => ({ status: 200, data: { code: 0, message: 'ok', data: { verified: true, sms: { status: 'stubbed' } } } }));
+  it('verify() 纯人机验证：请求体不含手机号，clientHash 按契约生成', async () => {
+    const { http, calls } = mockHttp(() => ({
+      status: 200,
+      data: { code: 0, message: 'ok', data: { verified: true, sms: { status: 'skipped', provider: '' } } },
+    }));
     const api = createCaptchaApi(http);
-    const data = await api.verifyAndSend({ challengeId: vectors.cases[0].challengeId, nonce: vectors.cases[0].nonce, selectedTileIds: vectors.cases[0].orderedTileIds, phone: '13800138000' });
+    const data = await api.verify({
+      challengeId: vectors.cases[0].challengeId,
+      nonce: vectors.cases[0].nonce,
+      selectedTileIds: vectors.cases[0].orderedTileIds,
+    });
     expect(calls[0].url).toBe('/api/captcha/idiom/verify-send');
     expect(calls[0].body.clientHash).toBe(vectors.cases[0].sha256);
-    expect(data.sms.status).toBe('stubbed');
-
-    const issueMock = mockHttp(() => ({ status: 200, data: OK_BODY }));
-    expect((await createCaptchaApi(issueMock.http).fetchChallenge()).challengeId).toBe(CHALLENGE.challengeId);
+    expect('phone' in calls[0].body).toBe(false);
+    expect(data.verified).toBe(true);
+    expect(data.sms.status).toBe('skipped');
+    expect(data.clientHash).toBe(vectors.cases[0].sha256);
   });
 
-  it('业务错误 / 429 限流 / 5xx / 非统一包 / 网络错误映射', async () => {
+  it('未注入 sendSms 时 verifyAndSend 不触发短信发送，返回 skipped', async () => {
+    const { http, calls } = mockHttp(() => ({
+      status: 200,
+      data: { code: 0, message: 'ok', data: { verified: true, sms: { status: 'skipped', provider: '' } } },
+    }));
+    const api = createCaptchaApi(http);
+    const data = await api.verifyAndSend({
+      challengeId: vectors.cases[0].challengeId,
+      nonce: vectors.cases[0].nonce,
+      selectedTileIds: vectors.cases[0].orderedTileIds,
+      phone: '13800138000',
+    });
+    expect(calls).toHaveLength(1);
+    expect('phone' in calls[0].body).toBe(false);
+    expect(data.sms.status).toBe('skipped');
+  });
+
+  it('注入开发者 sendSms：先 verify 后调用开发者函数，context 携带完整校验参数与 clientHash', async () => {
+    const customSms = vi.fn(async (ctx) => ({ status: 'sent', provider: 'aliyun-dev', requestId: 'req-1', phoneEcho: ctx.phone }));
+    const { http, calls } = mockHttp(() => ({
+      status: 200,
+      data: { code: 0, message: 'ok', data: { verified: true, sms: { status: 'skipped' } } },
+    }));
+    const api = createCaptchaApi(http, { baseUrl: '/custom/captcha', sendSms: customSms });
+
+    const data = await api.verifyAndSend({
+      challengeId: 'ch_dev01',
+      nonce: 'a'.repeat(32),
+      selectedTileIds: ['t1', 't2', 't3', 't4'],
+      phone: '13900139000',
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('/custom/captcha/verify-send');
+    expect('phone' in calls[0].body).toBe(false);
+    expect(customSms).toHaveBeenCalledTimes(1);
+    const ctx = customSms.mock.calls[0][0];
+    expect(ctx).toMatchObject({
+      challengeId: 'ch_dev01',
+      nonce: 'a'.repeat(32),
+      selectedTileIds: ['t1', 't2', 't3', 't4'],
+      phone: '13900139000',
+      verified: true,
+    });
+    expect(ctx.clientHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(ctx.verifyData.verified).toBe(true);
+    expect(data.verified).toBe(true);
+    expect(data.sms).toMatchObject({ status: 'sent', provider: 'aliyun-dev', phoneEcho: '13900139000' });
+  });
+
+  it('开发者 sendSms 返回自定义状态/undefined 时归一为已发送，抛错时映射为 CaptchaApiError', async () => {
+    const undefinedReturnApi = createCaptchaApi(mockHttp(() => ({ status: 200, data: { code: 0, data: { verified: true } } })).http, {
+      sendSms: async () => undefined,
+    });
+    const res = await undefinedReturnApi.sendSms({ phone: '13800138000', challengeId: 'c' });
+    expect(res.sms).toEqual({ status: 'sent', provider: 'custom' });
+
+    const failApi = createCaptchaApi(mockHttp(() => ({ status: 200, data: { code: 0, data: { verified: true } } })).http, {
+      sendSms: async () => { throw new Error('手机号未注册'); },
+    });
+    await expect(failApi.verifyAndSend({ challengeId: 'c', nonce: 'n', selectedTileIds: ['a'], phone: '138' })).rejects.toMatchObject({
+      name: 'CaptchaApiError',
+      code: 'SMS_SEND_FAILED',
+      message: '手机号未注册',
+      action: 'reload',
+    });
+
+    const cooldownApi = createCaptchaApi(mockHttp(() => ({ status: 200, data: { code: 0, data: { verified: true } } })).http, {
+      sendSms: async () => { throw { code: 'SMS_COOLDOWN', message: '发送过频', action: 'wait', retryAfter: 45 }; },
+    });
+    await expect(cooldownApi.verifyAndSend({ challengeId: 'c', nonce: 'n', selectedTileIds: ['a'], phone: '138' })).rejects.toMatchObject({
+      code: 'SMS_COOLDOWN',
+      action: 'wait',
+      data: { action: 'wait', retryAfter: 45 },
+    });
+  });
+
+  it('normalizeSmsError 支持 axios 风格错误对象与 null 兜底', () => {
+    const err = normalizeSmsError({ code: 'ECONNABORTED', message: 'timeout', response: { status: 502, data: { message: '网关异常' } } });
+    expect(err).toBeInstanceOf(CaptchaApiError);
+    expect(err.status).toBe(502);
+    expect(err.code).toBe('ECONNABORTED');
+    expect(normalizeSmsError(null).message).toBe('验证码发送失败，请重新验证');
+  });
+
+  it('业务错误 / 429 限流（含 Retry-After 透传） / 5xx / 非统一包 / 网络错误映射', async () => {
     const biz = await capture(() => createCaptchaApi(mockHttp(() => ({ status: 400, data: ENVELOPE_ERROR })).http).fetchChallenge());
     expect(biz).toBeInstanceOf(CaptchaApiError);
     expect(biz.code).toBe('CAPTCHA_WRONG_ORDER');
@@ -95,15 +188,32 @@ describe('接口适配器与 hash 契约', () => {
     expect(net.action).toBe('retry');
   });
 
-  it('createFetchHttp 发出 JSON 请求并解析响应', async () => {
+  it('createFetchHttp 发出 JSON 请求、解析响应并透传响应头（429 Retry-After）', async () => {
     const seen = [];
+    let mode = 'ok';
     const http = createFetchHttp(async (url, init) => {
       seen.push({ url, init });
-      return { status: 200, headers: { get: () => 'application/json' }, text: async () => JSON.stringify(OK_BODY) };
+      if (mode === '429') {
+        return {
+          status: 429,
+          headers: { get: (k) => (k === 'content-type' ? 'application/json' : null), forEach: (cb) => cb('42', 'retry-after') },
+          text: async () => JSON.stringify({ message: 'Too Many Attempts.' }),
+        };
+      }
+      return {
+        status: 200,
+        headers: { get: () => 'application/json', forEach: (cb) => cb('application/json', 'content-type') },
+        text: async () => JSON.stringify(OK_BODY),
+      };
     });
     const data = await createCaptchaApi(http).fetchChallenge();
     expect(data.challengeId).toBe(CHALLENGE.challengeId);
     expect(seen[0].init.method).toBe('GET');
     expect(seen[0].init.headers.Accept).toBe('application/json');
+
+    mode = '429';
+    const limited = await capture(() => createCaptchaApi(http).fetchChallenge());
+    expect(limited.code).toBe('RATE_LIMITED');
+    expect(limited.data.retryAfter).toBe(42);
   });
 });
