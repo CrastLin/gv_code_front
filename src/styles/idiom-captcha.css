@@ -1,0 +1,447 @@
+/* 类名统一以 idc- 前缀且不使用 scoped，便于在任意 Vue2 工程中直接复制。 */
+.idc-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(17, 24, 39, 0.55);
+  backdrop-filter: blur(6px);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f2937;
+  box-sizing: border-box;
+}
+
+.idc-mask *,
+.idc-mask *::before,
+.idc-mask *::after {
+  box-sizing: inherit;
+}
+
+.idc-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 28px 32px 24px;
+  border: 1px solid rgba(184, 134, 11, 0.22);
+  border-radius: 20px;
+  background: linear-gradient(160deg, #ffffff 0%, #faf7f0 100%);
+  box-shadow: 0 24px 64px rgba(17, 24, 39, 0.28);
+  outline: none;
+  animation: idc-pop 0.28s ease-out;
+}
+
+.idc-dialog:focus-visible {
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.25), 0 24px 64px rgba(17, 24, 39, 0.28);
+}
+
+.idc-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b7280;
+  font-size: 22px;
+  line-height: 36px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.idc-close:hover:not(:disabled) {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+.idc-close:focus-visible,
+.idc-tile:focus-visible,
+.idc-button:focus-visible {
+  outline: 3px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+.idc-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.idc-header {
+  margin-bottom: 20px;
+  padding-right: 36px;
+}
+
+.idc-eyebrow {
+  margin: 0 0 4px;
+  color: #b8860b;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+}
+
+.idc-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.idc-subtitle {
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.idc-subtitle strong {
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.idc-notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  animation: idc-shake 0.32s ease-in-out;
+}
+
+.idc-notice.is-error {
+  border: 1px solid rgba(220, 38, 38, 0.18);
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.idc-notice.is-info {
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: #fffbeb;
+  color: #92400e;
+  animation: none;
+}
+
+.idc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 132px));
+  justify-content: center;
+  gap: 12px;
+}
+
+.idc-grid.has-4,
+.idc-grid.has-8 {
+  grid-template-columns: repeat(4, minmax(0, 132px));
+}
+
+.idc-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 2px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.idc-tile:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: rgba(184, 134, 11, 0.6);
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.14);
+}
+
+.idc-tile:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.idc-tile:disabled {
+  cursor: not-allowed;
+}
+
+.idc-tile.is-selected {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+}
+
+.idc-tile.is-selected .idc-tile-image {
+  filter: saturate(1.05);
+}
+
+.idc-tile-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.idc-tile.is-broken {
+  cursor: default;
+}
+
+.idc-tile-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.idc-order {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.35);
+  animation: idc-pop 0.2s ease-out;
+}
+
+.idc-progress {
+  height: 6px;
+  margin: 20px 0 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.idc-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b8860b, #4f46e5);
+  transition: width 0.2s ease;
+}
+
+.idc-hint {
+  margin: 0 0 16px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.idc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.idc-meta {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: space-between;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.idc-countdown {
+  color: #1f2937;
+  font-variant-numeric: tabular-nums;
+}
+
+.idc-button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.idc-button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.idc-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.idc-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.idc-button.is-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28);
+}
+
+.idc-button.is-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%);
+  box-shadow: 0 10px 22px rgba(79, 70, 229, 0.34);
+}
+
+.idc-skeleton {
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #eef0f3 20%, #f8f9fb 40%, #eef0f3 60%);
+  background-size: 200% 100%;
+  animation: idc-shimmer 1.2s linear infinite;
+}
+
+.idc-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+.idc-state-text {
+  margin: 0;
+  color: #6b7280;
+}
+
+.idc-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 0 16px;
+  text-align: center;
+  animation: idc-rise 0.32s ease-out;
+}
+
+.idc-success-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #16a34a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/32px no-repeat;
+  animation: idc-pop 0.36s ease-out;
+}
+
+.idc-success-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.idc-success-text {
+  margin: 6px 0 0;
+  color: #6b7280;
+}
+
+.idc-fade-enter-active,
+.idc-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.idc-fade-enter,
+.idc-fade-leave-to {
+  opacity: 0;
+}
+
+@keyframes idc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes idc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes idc-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes idc-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .idc-mask {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .idc-dialog {
+    max-height: calc(100vh - 24px);
+    padding: 24px 20px 20px;
+    border-radius: 20px 20px 16px 16px;
+  }
+
+  .idc-title {
+    font-size: 20px;
+  }
+
+  .idc-grid,
+  .idc-grid.has-4,
+  .idc-grid.has-8 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .idc-actions {
+    justify-content: stretch;
+  }
+
+  .idc-button {
+    flex: 1 1 calc(50% - 12px);
+    padding: 0 12px;
+  }
+
+  .idc-button.is-primary {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idc-mask *,
+.idc-mask *::before,
+.idc-mask *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

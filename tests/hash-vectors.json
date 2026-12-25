@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "algorithm": "HMAC-SHA256",
+  "canonicalPrefix": "CAPTCHA_V1",
+  "secret": "test-only-secret-do-not-use-in-production",
+  "note": "仅用于测试。生产密钥必须通过环境变量 CAPTCHA_SECRET 注入，长度不少于 32 字节。",
+  "cases": [
+    {
+      "name": "four_tiles_in_order",
+      "challengeId": "ch_5f1a9c2e7b3d4a68",
+      "nonce": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "orderedTileIds": [
+        "t_3fa9c2",
+        "t_81be07",
+        "t_c4d50e",
+        "t_72a116"
+      ],
+      "canonical": "CAPTCHA_V1|ch_5f1a9c2e7b3d4a68|0f1e2d3c4b5a69788796a5b4c3d2e1f0|t_3fa9c2,t_81be07,t_c4d50e,t_72a116",
+      "expected": "b2d350f8e07ccd2ef4ce921f7dbfdfdce47dad75bd68c264482aabc7931b2cda",
+      "sha256": "4ac09c98bc938c8ac03fd4a27c6e7dd993db02e61726c51b39d818aab3a43571"
+    },
+    {
+      "name": "same_tiles_wrong_order",
+      "challengeId": "ch_5f1a9c2e7b3d4a68",
+      "nonce": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "orderedTileIds": [
+        "t_72a116",
+        "t_c4d50e",
+        "t_81be07",
+        "t_3fa9c2"
+      ],
+      "canonical": "CAPTCHA_V1|ch_5f1a9c2e7b3d4a68|0f1e2d3c4b5a69788796a5b4c3d2e1f0|t_72a116,t_c4d50e,t_81be07,t_3fa9c2",
+      "expected": "1a409cafee970d179f205225951228421abb96fcd209bf90b06b2d963a32500a",
+      "sha256": "2596e2f0b5c6e9b83274fe485465b2aac68903fe01da89f4c812a22e441c8da2"
+    },
+    {
+      "name": "tile_id_is_case_sensitive",
+      "challengeId": "ch_5f1a9c2e7b3d4a68",
+      "nonce": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "orderedTileIds": [
+        "T_3FA9C2",
+        "t_81be07",
+        "t_c4d50e",
+        "t_72a116"
+      ],
+      "canonical": "CAPTCHA_V1|ch_5f1a9c2e7b3d4a68|0f1e2d3c4b5a69788796a5b4c3d2e1f0|T_3FA9C2,t_81be07,t_c4d50e,t_72a116",
+      "expected": "da8bc81fb6569068dcc7cc76c753e09ec8f0cf4d9e6b19fe9ce02fe07d73ca94",
+      "sha256": "0583456a750e1acd198ed5ccc5e609c87b3f5b957ada0e3c684856ac0f34439b"
+    },
+    {
+      "name": "delimiter_grouping_left",
+      "challengeId": "ch_delim",
+      "nonce": "ff1e2d3c4b5a69788796a5b4c3d2e1f1",
+      "orderedTileIds": [
+        "ab",
+        "c"
+      ],
+      "canonical": "CAPTCHA_V1|ch_delim|ff1e2d3c4b5a69788796a5b4c3d2e1f1|ab,c",
+      "expected": "6de0c55bf4ad27893d3f52f6585536b1f404fe0a8945a3de55960a47a2f26ee0",
+      "sha256": "9e10000cff7459a4e396b0f0f92372d808cd985fe4094b97e5bf174e23f99a58"
+    },
+    {
+      "name": "delimiter_grouping_right",
+      "challengeId": "ch_delim",
+      "nonce": "ff1e2d3c4b5a69788796a5b4c3d2e1f1",
+      "orderedTileIds": [
+        "a",
+        "bc"
+      ],
+      "canonical": "CAPTCHA_V1|ch_delim|ff1e2d3c4b5a69788796a5b4c3d2e1f1|a,bc",
+      "expected": "39e31f736500cd5916dbefe02d81438bfb35f70848e83c94414503f5017905e6",
+      "sha256": "6ca51d28220be1b4c38a03c775c09a4bac5b214b38b55a94c229faa0bbd532f2"
+    },
+    {
+      "name": "underscore_and_dash_are_kept",
+      "challengeId": "ch_with-dash_1",
+      "nonce": "ff1e2d3c4b5a69788796a5b4c3d2e1f1",
+      "orderedTileIds": [
+        "t_a-b_c",
+        "t_x9",
+        "t_y0",
+        "t_z1"
+      ],
+      "canonical": "CAPTCHA_V1|ch_with-dash_1|ff1e2d3c4b5a69788796a5b4c3d2e1f1|t_a-b_c,t_x9,t_y0,t_z1",
+      "expected": "d230b27082a53d37e691641fac18ea05d0ed8a5509f64e6ab3863f0e8ecf2b68",
+      "sha256": "5d0ddbeed664e34d42af65de5f0a6caf70853b29d78ea3eb3d9a625e9230f57a"
+    },
+    {
+      "name": "empty_selection",
+      "challengeId": "ch_empty",
+      "nonce": "ff1e2d3c4b5a69788796a5b4c3d2e1f1",
+      "orderedTileIds": [],
+      "canonical": "CAPTCHA_V1|ch_empty|ff1e2d3c4b5a69788796a5b4c3d2e1f1|",
+      "expected": "c59d368ba8b5e8a2acd9d9cce657789282dac6ae1a449de0f16be08b9fd2587b",
+      "sha256": "43d5bd80cfe5a32bdaea06f953631f8ecd422b32f562ac462e3c644208bab90c"
+    }
+  ]
+}
